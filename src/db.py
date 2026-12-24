@@ -7,13 +7,16 @@ from pathlib import Path
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-ROOT = Path(__file__).resolve().parents[1]
+from shared import ONLINE, ROOT
+
 _pool, _lock = None, threading.Lock()
 
 
 def address():
     if url := os.environ.get("DATABASE_URL"):
         return url
+    if ONLINE:
+        raise SystemExit("Set DATABASE_URL to the address of a PostgreSQL database.")
     import pixeltable_pgserver                                      # keeps running until the last program that uses it ends
     folder = Path(os.environ.get("AB_DATA", ROOT / "data")) / "postgres"
     folder.mkdir(parents=True, exist_ok=True)
@@ -24,7 +27,11 @@ def pool():
     global _pool
     with _lock:
         if _pool is None:
-            _pool = ConnectionPool(address(), min_size=1, max_size=12, kwargs={"row_factory": dict_row}, open=True)
+            url, settings, sizes = address(), {"row_factory": dict_row}, {"min_size": 1, "max_size": 12}
+            if ONLINE:                                              # a free database sleeps and drops its connections, so test each one before use
+                settings["prepare_threshold"] = None
+                sizes = {"min_size": 0, "max_size": 6, "max_idle": 60, "check": ConnectionPool.check_connection}
+            _pool = ConnectionPool(url, kwargs=settings, open=True, **sizes)
             with _pool.connection() as con:
                 con.execute((ROOT / "sql/schema.sql").read_text(encoding="utf-8"))
             atexit.register(close)

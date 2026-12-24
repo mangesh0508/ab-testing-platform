@@ -30,7 +30,7 @@ One person counts once, however often they return: the database key is (test, vi
 - Only the shop, with a key made on this computer, may report events.
 - All SQL values are passed as parameters. Text in CSV downloads cannot run as an Excel formula.
 
-**Before putting it on the internet** it would need HTTPS (then set `AB_HTTPS=1`), a PostgreSQL server with a password, limits on sign-ups and requests per address, and backups. The database bundled here trusts any program on this computer, which is fine only for local use.
+The database bundled here trusts any program on this computer, which is fine only for local use. The online version uses another one: see [Hosting](04_hosting.md).
 
 ## Choices worth explaining
 - **SQL does the counting.** The evidence chart comes from one query with window functions (`HISTORY` in `src/experiments.py`), not from loading all visitors into Python.
@@ -43,5 +43,6 @@ One person counts once, however often they return: the database key is (test, vi
 | `tests/test_stats.py` | every formula against a second source |
 | `tests/test_archive.py` | stored results against the paper, SQL and SciPy |
 | `tests/test_app.py` | accounts, privacy, events, verdicts and the shop, in a temporary database |
+| `tests/test_web.py` | the online version: shop and app in one service, and the public limits |
 | `tests/test_start.py` | the starter |
 | `web/src/app.test.ts` | wording, rounding and downloads |

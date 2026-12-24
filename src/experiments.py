@@ -3,9 +3,10 @@ import json
 import random
 
 import stats
-from shared import version_for
+from shared import KEEP_DAYS, ONLINE, version_for
 
-MAX_PLANNED = 30_000                # per version: about a minute of simulated visitors
+MAX_PLANNED = 7_000 if ONLINE else 30_000       # per version: about a minute of simulated visitors, also on a small free server
+MAX_STORED = 1_000_000              # simulated visitors a public demo keeps at once: about 200 MB
 POINTS = 80                         # on the chart
 KINDS = ("view", "basket", "purchase")
 
@@ -87,6 +88,15 @@ def set_truth(con, e, kind):
     truth = pick_truth(e, kind)
     con.execute("UPDATE app.experiments SET truth = %s WHERE experiment_id = %s AND truth IS NULL", (json.dumps(truth), e["experiment_id"]))
     return con.execute("SELECT truth FROM app.experiments WHERE experiment_id = %s", (e["experiment_id"],)).fetchone()["truth"]
+
+
+def tidy(con):
+    """Public demo only: forget accounts after a week, with their tests and visitors."""
+    con.execute("DELETE FROM app.users WHERE created_at < now() - make_interval(days => %s)", (KEEP_DAYS,))
+
+
+def room_left(con):
+    return con.execute("SELECT coalesce(sum(2 * planned), 0) < %s AS yes FROM app.experiments WHERE owner_id IS NOT NULL AND truth IS NOT NULL", (MAX_STORED,)).fetchone()["yes"]
 
 
 def summary(e):

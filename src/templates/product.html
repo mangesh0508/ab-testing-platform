@@ -38,7 +38,7 @@
       <p>Rain cover, padded laptop sleeve and two bottle pockets. Weighs 780 grams.</p>
       {% if change == 'delivery' %}<p class="extra">Free delivery on this order</p>{% endif %}
       {% if change == 'reviews' %}<p class="extra">★★★★☆ 4.4 from 212 sample reviews</p>{% endif %}
-      <form method="post" action="/basket"><input type="hidden" name="test" value="{{ test or '' }}">
+      <form method="post" action="{{ url_for('basket') }}"><input type="hidden" name="test" value="{{ test or '' }}">
         <button {% if change == 'button' %}class="green"{% endif %} {% if preview %}type="button"{% endif %}>Add to basket</button></form>
     </section>
   </main>

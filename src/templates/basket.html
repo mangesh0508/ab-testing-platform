@@ -13,7 +13,7 @@
 <body><main>
   <h1>Your basket</h1>
   <p><span>Trail Backpack, 28 litres</span><strong>₹2,799</strong></p>
-  <form method="post" action="/buy"><input type="hidden" name="test" value="{{ test or '' }}"><button>Buy now</button></form>
+  <form method="post" action="{{ url_for('buy') }}"><input type="hidden" name="test" value="{{ test or '' }}"><button>Buy now</button></form>
   <p><small>Demo only: no payment details, no charge.</small></p>
 </main></body>
 </html>

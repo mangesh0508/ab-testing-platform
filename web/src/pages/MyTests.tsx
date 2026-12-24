@@ -5,6 +5,7 @@ import { Badge, Message } from '../parts/Marks'
 
 function Door({ signedIn }: { signedIn: (name: string) => void }) {
   const [fresh, setFresh] = useState(true), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const days = useApi<{ keep_days: number | null }>('/api/about').data?.keep_days
   const go = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
@@ -13,7 +14,7 @@ function Door({ signedIn }: { signedIn: (name: string) => void }) {
   }
   return (
     <section className="card" aria-labelledby="door">
-      <header className="card-head"><div><h2 id="door">{fresh ? 'Create an account to run your own test' : 'Log in'}</h2><p>Accounts live only in the database on this computer. Use a made-up name and a new password.</p></div></header>
+      <header className="card-head"><div><h2 id="door">{fresh ? 'Create an account to run your own test' : 'Log in'}</h2><p>{days ? `This is a public demo: accounts and their tests are deleted after ${days} days.` : 'Accounts live only in the database on this computer.'} Use a made-up name and a new password.</p></div></header>
       <form onSubmit={go}>
         <div className="fields">
           <label className="field">Name<input name="name" required minLength={3} maxLength={30} autoComplete="username" /></label>

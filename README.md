@@ -81,8 +81,9 @@ React app  <->  FastAPI  <->  PostgreSQL
 | `src/archive.py`, `src/prove.py` | the analysis of the real tests; the simulations |
 | `src/api.py`, `src/experiments.py` | the API; storing events and reaching a verdict |
 | `src/shop.py` | the demo shop and its simulated visitors |
+| `src/web.py`, `render.yaml` | the online version: app and shop in one service |
 | `sql/schema.sql`, `web/` | the database; the React app |
-| `docs/` | [the data](docs/01_data.md), [the statistics](docs/02_statistics.md), [the app](docs/03_app.md) |
+| `docs/` | [the data](docs/01_data.md), [the statistics](docs/02_statistics.md), [the app](docs/03_app.md), [hosting](docs/04_hosting.md) |
 
 ## What is real and what is not
 - **Real:** the Upworthy tests, their visitors and clicks.
@@ -92,7 +93,7 @@ React app  <->  FastAPI  <->  PostgreSQL
 - The archive holds totals per version, not single visitors, so it cannot show how different people reacted.
 - The headline results come from one news site in 2013 to 2015, and editors chose what to write. They may not carry over.
 - The app compares two versions on one yes-or-no measure. It does not handle average order value or several versions at once.
-- It runs on one computer. It has not been hosted publicly or tested under heavy traffic.
+- It has not been tested under heavy traffic. The [online version](docs/04_hosting.md) is a demo on a small free server, with limits to match.
 
 ## Credit
 Matias, J. N., Munger, K., Le Quere, M. A., and Ebersole, C. (2021). *The Upworthy Research Archive, a time series of 32,487 experiments in U.S. media.* Scientific Data 8, 195. https://doi.org/10.1038/s41597-021-00934-7. Data licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The analysis here is my own; the authors have not reviewed it.

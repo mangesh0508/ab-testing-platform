@@ -1,0 +1,21 @@
+# Settings for hosting the app on Render's free plan: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: ab-testing-platform
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt && python start.py --host-build
+    startCommand: python src/web.py
+    healthCheckPath: /api/about                 # does not touch the database, so the database can sleep
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.10
+      - key: AB_ONLINE
+        value: "1"
+      - key: AB_HTTPS
+        value: "1"
+      - key: AB_HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL                       # Render asks for it once. It is a password: never put it in this file
+        sync: false

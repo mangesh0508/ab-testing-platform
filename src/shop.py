@@ -7,6 +7,7 @@ import math
 import os
 import queue
 import random
+import re
 import threading
 import time
 import uuid
@@ -24,16 +25,21 @@ class ApiLink:
     """How the shop talks to the API. Tests and the built-in examples replace it with a direct link."""
 
     def __init__(self):
+        self.known = {}
         self.http = requests.Session()
         self.http.headers["X-Service-Key"] = service_key()
-        self.known = {}
+
+    def ask(self, experiment_id):
+        r = self.http.get(f"{API_URL}/api/shop/tests/{experiment_id}", timeout=5)
+        return r.json()["change"] if r.ok else None
 
     def running(self, experiment_id):
         """The change to show, or None. Remembered for two seconds, so a busy page does not ask every time."""
         at, change = self.known.get(experiment_id, (0, None))
         if time.monotonic() - at > 2 or not at:
-            r = self.http.get(f"{API_URL}/api/shop/tests/{experiment_id}", timeout=5)
-            change = r.json()["change"] if r.ok else None
+            change = self.ask(experiment_id)
+            if len(self.known) > 1000:
+                self.known.clear()
             self.known[experiment_id] = time.monotonic(), change
         return change
 
@@ -43,7 +49,7 @@ class ApiLink:
         return r.json()["running"]
 
 
-def create_app(link=None, background=True):
+def create_app(link=None, background=True, at_once=None):
     app = Flask(__name__)
     link = link or ApiLink()
     waiting = queue.Queue(maxsize=10_000)
@@ -58,7 +64,7 @@ def create_app(link=None, background=True):
                 try:
                     link.send(experiment_id, [event])
                     break
-                except requests.RequestException as e:
+                except Exception as e:
                     log.warning("event not delivered yet: %s", e)
 
     if background:
@@ -67,10 +73,12 @@ def create_app(link=None, background=True):
     def visit():
         """Which test, visitor, version and change this request is about."""
         test = request.values.get("test", type=int)
-        visitor = request.cookies.get("visitor") or uuid.uuid4().hex
+        visitor = request.cookies.get("visitor", "")
+        if not re.fullmatch(r"[\w-]{1,64}", visitor, re.ASCII):
+            visitor = uuid.uuid4().hex
         try:
             change = link.running(test) if test else None
-        except requests.RequestException:
+        except Exception:
             change = None                               # without the API everybody simply sees the normal page
         preview = request.values.get("preview") if request.values.get("preview") in ("A", "B") else None
         return test, visitor, preview or (version_for(test, visitor) if change else "A"), change, preview
@@ -149,23 +157,28 @@ def create_app(link=None, background=True):
             with lock:
                 simulating.discard(test)
 
+    def start(test, metric, planned, truth):
+        with lock:
+            if test in simulating:
+                return False
+            simulating.add(test)
+        threading.Thread(target=simulate_once, args=(test, metric, planned, truth), daemon=True).start()
+        return True
+
     @app.post("/simulate")
     def start_simulation():
         if request.headers.get("X-Service-Key") != service_key():
             abort(403)
         j = request.get_json()
-        with lock:
-            if j["experiment_id"] in simulating:
-                return jsonify(started=False), 200
-            simulating.add(j["experiment_id"])
-        threading.Thread(target=simulate_once, args=(j["experiment_id"], j["metric"], j["planned"], j["truth"]), daemon=True).start()
-        return jsonify(started=True), 202
+        started = start(j["experiment_id"], j["metric"], j["planned"], j["truth"])
+        return jsonify(started=started), 202 if started else 200
 
     @app.get("/health")
     def health():
         return jsonify(name="ab-shop")
 
-    app.simulate = simulate
+    app.simulate, app.start = simulate, start
+    app.busy = lambda test: at_once is not None and test not in simulating and len(simulating) >= at_once
     return app
 
 

@@ -4,6 +4,7 @@ First run: a few minutes and an internet connection (about 95 MB of data). Later
   --rebuild      load the archive again and repeat the simulations (keeps accounts and tests)
   --build-only   prepare everything but do not start
   --port 9001    use other ports: the app on 9001 and the demo shop on 9002        --no-browser   do not open a window
+  --host-build   for a hosting service (render.yaml): use the Python that is running, and prepare the data and pages
 
 Uses only Python's standard library, because it runs before anything is installed.
 """
@@ -23,6 +24,7 @@ import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+HOSTED = "--host-build" in sys.argv
 COMPLETE = """
 import sys; sys.path.insert(0, 'src')
 from db import connect
@@ -44,6 +46,8 @@ def run(what, *command):
 
 # ---------- Python packages ----------
 def venv_python(root=ROOT):
+    if HOSTED:
+        return Path(sys.executable)
     return root / (".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python")
 
 
@@ -104,7 +108,7 @@ def build_pages():
         stop(f"The web pages need Node.js 22.12 or later ({f'found {version}' if version else 'not found'}). Install it from https://nodejs.org, then run start.py again.")
     lock, installed = ROOT / "web/package-lock.json", ROOT / "web/node_modules/.package-lock.json"
     if not installed.exists() or installed.stat().st_mtime < lock.stat().st_mtime:
-        run("Install web packages", npm, "--prefix", "web", "ci", "--no-audit", "--no-fund")
+        run("Install web packages", npm, "--prefix", "web", "ci", "--include=dev", "--no-audit", "--no-fund")
     run("Build the web pages", npm, "--prefix", "web", "run", "build")
 
 
@@ -165,11 +169,13 @@ def main():
     ask = argparse.ArgumentParser(description="Set up whatever is missing, then open the app.")
     ask.add_argument("--rebuild", action="store_true", help="load the archive again and repeat the simulations")
     ask.add_argument("--build-only", action="store_true", help="prepare everything but do not start")
+    ask.add_argument("--host-build", action="store_true", help="for a hosting service: no separate Python environment")
     ask.add_argument("--port", type=int, default=8001)
     ask.add_argument("--no-browser", action="store_true")
     a = ask.parse_args()
     if sys.version_info < (3, 12):
         stop(f"This project needs Python 3.12 or later; this is {sys.version.split()[0]}.")
+    a.build_only |= a.host_build
     if not a.build_only:
         api, shop = app_on(a.port), shop_on(a.port + 1)
         if api == shop == "ours":
@@ -180,7 +186,8 @@ def main():
         if api or shop:
             stop(f"Port {a.port if api else a.port + 1} is in use. Try: python start.py --port {a.port + 1000}")
 
-    install_packages()
+    if not a.host_build:
+        install_packages()
     if a.rebuild or not data_complete():
         build_data()
     build_pages()

@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import os
 import secrets
+import threading
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
@@ -11,27 +12,39 @@ import requests
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 import db
 import experiments as ex
 import stats
-from shared import CHANGES, ROOT, SHOP_URL, service_key
+from shared import CHANGES, KEEP_DAYS, ONLINE, ROOT, SHOP_URL, service_key
 
-SESSION_DAYS, MAX_FAILED, MAX_TESTS, PAGE = 7, 5, 100, 20
-hasher = PasswordHasher()
+SESSION_DAYS, MAX_FAILED, MAX_TESTS, PAGE = 7, 5, 5 if ONLINE else 100, 20
+NEW_ACCOUNTS_AN_HOUR, MAX_ACCOUNTS = 30, 500            # public demo only
+hasher = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1) if ONLINE else PasswordHasher()      # online: OWASP's setting for small servers
+hashing = threading.BoundedSemaphore(2)                 # each check needs memory, so only two at a time
 NOBODY = hasher.hash(secrets.token_hex())               # checked when a name does not exist, so both failures take equally long
 
 
 @asynccontextmanager
 async def lifespan(_):
     db.pool()
+    if ONLINE:
+        with db.connect() as con:
+            ex.tidy(con)
     yield
     db.close()
 
 
 app = FastAPI(title="A/B testing platform", lifespan=lifespan)
+
+
+@app.exception_handler(psycopg.DataError)
+def impossible_value(*_):
+    """A number or text the database cannot hold, such as a test number with 20 digits."""
+    return JSONResponse({"detail": "The server refused these values."}, 422)
 
 
 def database():
@@ -83,11 +96,20 @@ def open_session(con, response, user):
 
 
 @app.post("/api/signup", status_code=201)
-def sign_up(body: SignUp, response: Response, con: Db):
-    user = con.execute("INSERT INTO app.users (name, password_hash) VALUES (%s, %s) ON CONFLICT DO NOTHING RETURNING user_id, name", (body.name, hasher.hash(body.password))).fetchone()
-    if user is None:
-        raise HTTPException(409, "That name is taken.")
-    return open_session(con, response, user)
+def sign_up(body: SignUp, response: Response):
+    if ONLINE:
+        with db.connect() as con:
+            ex.tidy(con)
+            n = con.execute("SELECT count(*) AS total, count(*) FILTER (WHERE created_at > now() - interval '1 hour') AS recent FROM app.users").fetchone()
+        if n["recent"] >= NEW_ACCOUNTS_AN_HOUR or n["total"] >= MAX_ACCOUNTS:
+            raise HTTPException(429, "This demo has too many new accounts right now. Try again in an hour; the example tests are open to everyone.")
+    with hashing:
+        password_hash = hasher.hash(body.password)
+    with db.connect() as con:
+        user = con.execute("INSERT INTO app.users (name, password_hash) VALUES (%s, %s) ON CONFLICT DO NOTHING RETURNING user_id, name", (body.name, password_hash)).fetchone()
+        if user is None:
+            raise HTTPException(409, "That name is taken.")
+        return open_session(con, response, user)
 
 
 @app.post("/api/login")
@@ -100,7 +122,8 @@ def log_in(body: LogIn, response: Response):
     if failed >= MAX_FAILED:
         raise HTTPException(429, "Too many wrong passwords. Try again in 15 minutes.")
     try:
-        hasher.verify(user["password_hash"] if user else NOBODY, body.password)
+        with hashing:
+            hasher.verify(user["password_hash"] if user else NOBODY, body.password)
     except VerifyMismatchError:
         with db.connect() as con:
             con.execute("INSERT INTO app.failed_logins (name) VALUES (%s)", (name,))
@@ -180,11 +203,16 @@ def one_test(experiment_id: int, con: Db, user: Visitor):
 
 @app.post("/api/experiments/{experiment_id}/simulate", status_code=202)
 def simulate(experiment_id: int, body: Simulation, user: User):
+    shop = getattr(app.state, "shop", None)             # set when the shop runs inside this service (web.py)
     with db.connect() as con:                           # saved before the shop is asked, because the shop asks straight back
         e = find(con, experiment_id, user, own=True)
         if e["status"] != "running":
             raise HTTPException(409, "This test is finished.")
+        if shop and (shop.busy(experiment_id) or not ex.room_left(con)):
+            raise HTTPException(429, "Other people are running simulations on this small demo server. Try again in a minute or two.")
         truth = ex.set_truth(con, e, body.truth)
+    if shop:
+        return {"started": shop.start(experiment_id, e["metric"], e["planned"], truth)}
     try:
         r = requests.post(f"{SHOP_URL}/simulate", json={"experiment_id": experiment_id, "metric": e["metric"], "planned": e["planned"], "truth": truth}, headers={"X-Service-Key": service_key()}, timeout=5)
         r.raise_for_status()
@@ -257,7 +285,7 @@ def archive_test(test_id: str, con: Db):
 
 @app.get("/api/about")
 def about():
-    return {"name": "ab-api", "shop": SHOP_URL.replace("127.0.0.1", "localhost"), "changes": CHANGES}
+    return {"name": "ab-api", "shop": SHOP_URL.replace("127.0.0.1", "localhost"), "changes": CHANGES, "keep_days": KEEP_DAYS if ONLINE else None}
 
 
 if (ROOT / "web/dist/index.html").exists():

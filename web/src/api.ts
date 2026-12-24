@@ -36,7 +36,9 @@ export interface ArchiveTest extends Omit<ArchiveRow, 'rows'> {
   rows: { number: number; headline: string; summary: string; image_id: string; visitors: number; clicks: number; rate: number; chosen: boolean }[]
 }
 
-export const OFFLINE = 'The server is not answering. Start it with: python start.py'
+const LOCAL = typeof location === 'undefined' || ['localhost', '127.0.0.1'].includes(location.hostname)
+export const OFFLINE = LOCAL ? 'The server is not answering. Start it with: python start.py'
+  : 'The server is not answering. It sleeps when nobody uses it and needs about a minute to wake up. Please reload the page shortly.'
 
 export async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   let r: Response
