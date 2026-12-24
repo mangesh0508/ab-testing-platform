@@ -2,6 +2,8 @@
 
 A web app that plans A/B tests, runs them on a demo shop, and says when there is enough evidence to decide. It also re-analyses **32,487 real tests** with 538 million visitor assignments.
 
+**[Open the live app](https://ab-testing-platform-nrpv.onrender.com)** (free hosting: if nobody has used it recently, the first page takes about a minute)
+
 **React + TypeScript · FastAPI · Flask · PostgreSQL · Python (NumPy, SciPy, pandas)**
 
 ![What the real tests show](docs/images/luck_and_split.png)
