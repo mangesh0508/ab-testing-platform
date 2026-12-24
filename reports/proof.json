@@ -1,0 +1,47 @@
+{
+ "tests": 20000,
+ "looks": 100,
+ "baseline": 0.1,
+ "effect": 0.02,
+ "planned": 4648,
+ "planned_ordinary": 3839,
+ "peeking": [
+  {
+   "looks": 1,
+   "ordinary": 0.04955
+  },
+  {
+   "looks": 2,
+   "ordinary": 0.0838
+  },
+  {
+   "looks": 5,
+   "ordinary": 0.14325
+  },
+  {
+   "looks": 10,
+   "ordinary": 0.1952
+  },
+  {
+   "looks": 20,
+   "ordinary": 0.24655
+  },
+  {
+   "looks": 50,
+   "ordinary": 0.32285
+  },
+  {
+   "looks": 100,
+   "ordinary": 0.37965
+  }
+ ],
+ "app_false_alarm": 0.04105,
+ "app_finds": 0.83985,
+ "app_wrong_way": 0.0,
+ "average_share": 0.7086955,
+ "observed_when_found": 0.02488017703142848,
+ "observed_when_early": 0.03662140297676612,
+ "early": 0.1865,
+ "split_false_alarm": 0.0001,
+ "split_finds": 0.65075
+}

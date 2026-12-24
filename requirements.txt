@@ -1,0 +1,13 @@
+argon2-cffi==25.1.0
+fastapi==0.168.4
+flask==3.1.3
+httpx==0.29.0
+numpy==2.5.1
+pandas==3.1.2
+pixeltable-pgserver==0.7.2
+psycopg[binary,pool]==3.3.11
+pytest==9.2.0
+requests==2.34.2
+scipy==1.18.1
+uvicorn==0.58.0
+waitress==3.0.2

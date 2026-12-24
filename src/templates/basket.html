@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basket – Demo shop</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; } body { font: 16px/1.5 system-ui, 'Segoe UI', sans-serif; color: #191919; background: #f7f6f3; }
+    main { max-width: 520px; margin: 40px auto; padding: 24px; background: #fff; border-radius: 12px; }
+    h1 { font-size: 24px; } p { margin-top: 12px; display: flex; justify-content: space-between; } small { color: #666; }
+    button { margin-top: 20px; font: inherit; font-weight: 600; color: #fff; background: #1f5fbf; border: 0; border-radius: 8px; padding: 12px 28px; cursor: pointer; }
+  </style>
+</head>
+<body><main>
+  <h1>Your basket</h1>
+  <p><span>Trail Backpack, 28 litres</span><strong>₹2,799</strong></p>
+  <form method="post" action="/buy"><input type="hidden" name="test" value="{{ test or '' }}"><button>Buy now</button></form>
+  <p><small>Demo only: no payment details, no charge.</small></p>
+</main></body>
+</html>

@@ -1,0 +1,9 @@
+feature,ratio_found,p_found,tests_checked,ratio_checked,low,high,p_holm,holds
+Contains a number,1.0651,0.0,3983,1.0691,1.0554,1.083,0.0,True
+Asks a question,0.9007,0.0,5069,0.9101,0.8996,0.9208,0.0,True
+Says 'you' or 'your',1.003,0.827,6019,1.0036,0.9933,1.014,0.4926,False
+Starts with 'This' or 'These',1.0475,0.0112,2124,1.0354,1.018,1.0531,0.0002,True
+Has two or more sentences,0.9989,0.9136,7635,1.008,0.9989,1.0172,0.1664,False
+Quotes someone,0.9923,0.7162,2215,0.961,0.9445,0.9778,0.0,False
+Is longer than 80 characters,1.0468,0.0,7565,1.0385,1.0296,1.0476,0.0,True
+Uses a word in capitals,0.9504,0.0299,1740,0.9573,0.9394,0.9756,0.0,True
